@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<style>
+  body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: #f1f7fa;
+  margin: 0;
+  padding: 0;
+  text-align: center;
+}
+#game {
+  background: #fff;
+  width: 420px;
+  margin: 40px auto;
+  padding: 24px;
+  border-radius: 10px;
+  box-shadow: 0 2px 16px #b1b1b1;
+}
+#scoreboard, #timer {
+  font-size: 1.1em;
+  color: #2186c4;
+  margin-bottom: 10px;
+}
+#mode {
+  font-size: 1.1em;
+  color: #2186c4;
+}
+#question {
+  font-size: 1.3em;
+  margin: 22px 0 16px 0;
+}
+#answers {
+  margin-bottom: 18px;
+}
+button {
+  padding: 8px 16px;
+  border: none;
+  background: #2186c4;
+  color: #fff;
+  border-radius: 4px;
+  cursor: pointer;
+  margin: 4px;
+}
+button:disabled {
+  opacity: 0.5;
+}
+#result {
+  font-weight: bold;
+  font-size: 1.1em;
+  margin: 12px;
+}
+input[type="text"], input[type="number"] {
+  padding: 6px;
+  font-size: 1em;
+  border-radius: 4px;
+  border: 1px solid #bbb;
+  width: 110px;
+  margin-right: 4px;
+}
+</style>
+<head>
+  <meta charset="UTF-8">
+  <title>General Knowledge Quiz Game</title>
+</head>
+<body>
+  <h1>General Knowledge Quiz Game</h1>
+  <div id="game">
+    <div id="scoreboard">
+      <span id="score">Score: 0</span> |
+      <span id="qcount">Questions: 0/10</span> |
+      <span id="trueMark">True Marks: 0</span> |
+      <span id="falseMark">False Marks: 0</span>
+    </div>
+    <div id="timer">Time: 10</div>
+    <div id="mode"></div>
+    <div id="question"></div>
+    <div id="answers"></div>
+    <div id="result"></div>
+    <button id="startBtn">Start Game</button>
+    <div id="finalOptions" style="display:none; margin-top:16px;">
+      <button id="backBtn">Back</button>
+      <button id="replayBtn">Replay</button>
+    </div>
+  </div>
+</body>
+</html>
+<script>
+  // Constants
+const QUESTION_LIMIT = 10;
+const TRUE_MARK = 5;
+const FALSE_MARK = -3;
+const TIME_LIMIT = 10;
+
+// Utility functions
+function randomInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+function shuffle(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = randomInt(0, i);
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+  return array;
+}
+
+// --- General Knowledge Questions Array (200 sample questions, truncated here for brevity) ---
+const GK_QUESTIONS = [
+  {
+    "question": "What is the capital of India?",
+    "answer": "New Delhi",
+    "choices": ["New Delhi", "Mumbai", "Kolkata", "Chennai"]
+  },
+  {
+    "question": "Who is the current Prime Minister of India (2023)?",
+    "answer": "Narendra Modi",
+    "choices": ["Narendra Modi", "Rahul Gandhi", "Manmohan Singh", "Amit Shah"]
+  },
+  {
+    "question": "Who is known as the Father of the Nation in India?",
+    "answer": "Mahatma Gandhi",
+    "choices": ["Mahatma Gandhi", "Jawaharlal Nehru", "Sardar Patel", "Subhash Chandra Bose"]
+  },
+  {
+    "question": "GST was applied in India in which year?",
+    "answer": "2017",
+    "choices": ["2017", "2016", "2015", "2018"]
+  },
+  {
+    "question": "What is the current GST rate on most goods in India?",
+    "answer": "18%",
+    "choices": ["18%", "5%", "28%", "12%"]
+  },
+  {
+    "question": "Which event is called 'Notebandi' in India?",
+    "answer": "Demonetization of Rs 500 and Rs 1000 notes in 2016",
+    "choices": [
+      "Demonetization of Rs 500 and Rs 1000 notes in 2016",
+      "Introduction of new Rs 200 notes",
+      "Launch of digital payments",
+      "GST implementation"
+    ]
+  },
+  {
+    "question": "Who discovered gravity?",
+    "answer": "Isaac Newton",
+    "choices": ["Isaac Newton", "Albert Einstein", "Galileo Galilei", "Stephen Hawking"]
+  },
+  {
+    "question": "What is the chemical formula for water?",
+    "answer": "H2O",
+    "choices": ["H2O", "CO2", "O2", "H2SO4"]
+  },
+  {
+    "question": "Which is the largest continent?",
+    "answer": "Asia",
+    "choices": ["Asia", "Africa", "Europe", "Australia"]
+  },
+  {
+    "question": "Who wrote the Indian National Anthem?",
+    "answer": "Rabindranath Tagore",
+    "choices": ["Rabindranath Tagore", "Bankim Chandra Chatterjee", "Sarojini Naidu", "Subramania Bharati"]
+  },
+  {
+    "question": "What is the chemical symbol for gold?",
+    "answer": "Au",
+    "choices": ["Au", "Ag", "Gd", "Go"]
+  },
+  {
+    "question": "Who was the first President of India?",
+    "answer": "Dr. Rajendra Prasad",
+    "choices": [
+      "Dr. Rajendra Prasad", "Jawaharlal Nehru", "Dr. S. Radhakrishnan", "Zakir Hussain"
+    ]
+  },
+  {
+    "question": "Who was the first woman Prime Minister of India?",
+    "answer": "Indira Gandhi",
+    "choices": [
+      "Indira Gandhi", "Pratibha Patil", "Sonia Gandhi", "Mamta Banerjee"
+    ]
+  },
+  {
+    "question": "The Battle of Plassey was fought in which year?",
+    "answer": "1757",
+    "choices": ["1757", "1857", "1947", "1800"]
+  },
+  {
+    "question": "Which is the longest river in India?",
+    "answer": "Ganga",
+    "choices": ["Ganga", "Yamuna", "Godavari", "Brahmaputra"]
+  },
+  {
+    "question": "Who is called the 'Iron Man of India'?",
+    "answer": "Sardar Vallabhbhai Patel",
+    "choices": [
+      "Sardar Vallabhbhai Patel", "Subhash Chandra Bose", "Jawaharlal Nehru", "Lal Bahadur Shastri"
+    ]
+  },
+  {
+    "question": "Which country is called the Land of Rising Sun?",
+    "answer": "Japan",
+    "choices": ["Japan", "China", "Thailand", "South Korea"]
+  },
+  {
+    "question": "Which is the largest ocean in the world?",
+    "answer": "Pacific Ocean",
+    "choices": ["Pacific Ocean", "Atlantic Ocean", "Indian Ocean", "Arctic Ocean"]
+  },
+  {
+    "question": "Who invented the telephone?",
+    "answer": "Alexander Graham Bell",
+    "choices": ["Alexander Graham Bell", "Thomas Edison", "Nikola Tesla", "Benjamin Franklin"]
+  },
+  {
+    "question": "Which is the highest mountain peak in the world?",
+    "answer": "Mount Everest",
+    "choices": ["Mount Everest", "K2", "Kangchenjunga", "Makalu"]
+  },
+  {
+    "question": "In which year did World War II end?",
+    "answer": "1945",
+    "choices": ["1945", "1939", "1918", "1955"]
+  },
+  {
+    "question": "Who was the first man to step on the moon?",
+    "answer": "Neil Armstrong",
+    "choices": ["Neil Armstrong", "Yuri Gagarin", "Buzz Aldrin", "Michael Collins"]
+  },
+  {
+    "question": "Who discovered penicillin?",
+    "answer": "Alexander Fleming",
+    "choices": ["Alexander Fleming", "Louis Pasteur", "Marie Curie", "Isaac Newton"]
+  },
+  {
+    "question": "What is the national bird of India?",
+    "answer": "Peacock",
+    "choices": ["Peacock", "Parrot", "Eagle", "Crow"]
+  },
+  {
+    "question": "What is the national flower of India?",
+    "answer": "Lotus",
+    "choices": ["Lotus", "Rose", "Sunflower", "Jasmine"]
+  },
+  {
+    "question": "Which is the largest planet in our solar system?",
+    "answer": "Jupiter",
+    "choices": ["Jupiter", "Saturn", "Earth", "Mars"]
+  },
+  {
+    "question": "Which organ purifies our blood?",
+    "answer": "Kidney",
+    "choices": ["Kidney", "Heart", "Liver", "Lungs"]
+  },
+  {
+    "question": "Which is the hardest substance found in nature?",
+    "answer": "Diamond",
+    "choices": ["Diamond", "Gold", "Iron", "Silver"]
+  },
+  {
+    "question": "What is the boiling point of water?",
+    "answer": "100°C",
+    "choices": ["100°C", "0°C", "50°C", "212°C"]
+  },
+  {
+    "question": "Who invented the computer?",
+    "answer": "Charles Babbage",
+    "choices": ["Charles Babbage", "Alan Turing", "Bill Gates", "Steve Jobs"]
+  },
+  {
+    "question": "Which planet is closest to the Sun?",
+    "answer": "Mercury",
+    "choices": ["Mercury", "Venus", "Earth", "Mars"]
+  },
+  {
+    "question": "Which is the smallest bone in the human body?",
+    "answer": "Stapes",
+    "choices": ["Stapes", "Femur", "Humerus", "Tibia"]
+  },
+  {
+    "question": "Who is the author of 'Ramayana'?",
+    "answer": "Valmiki",
+    "choices": ["Valmiki", "Tulsidas", "Kalidas", "Vyas"]
+  },
+  {
+    "question": "Which is the most spoken language in the world?",
+    "answer": "Mandarin Chinese",
+    "choices": ["Mandarin Chinese", "English", "Spanish", "Hindi"]
+  },
+  {
+    "question": "Who was the first woman President of India?",
+    "answer": "Pratibha Patil",
+    "choices": ["Pratibha Patil", "Indira Gandhi", "Sonia Gandhi", "Sarojini Naidu"]
+  },
+  {
+    "question": "What is the main source of energy for Earth?",
+    "answer": "Sun",
+    "choices": ["Sun", "Moon", "Wind", "Water"]
+  },
+  {
+    "question": "Who wrote the 'Discovery of India'?",
+    "answer": "Jawaharlal Nehru",
+    "choices": ["Jawaharlal Nehru", "Mahatma Gandhi", "Sardar Patel", "Subhash Chandra Bose"]
+  },
+  {
+    "question": "Who is called the Missile Man of India?",
+    "answer": "Dr. APJ Abdul Kalam",
+    "choices": ["Dr. APJ Abdul Kalam", "Vikram Sarabhai", "Homi Bhabha", "Satish Dhawan"]
+  },
+  {
+    "question": "Which gas do plants absorb from the atmosphere?",
+    "answer": "Carbon dioxide",
+    "choices": ["Carbon dioxide", "Oxygen", "Nitrogen", "Hydrogen"]
+  },
+  {
+    "question": "Which is the largest gland in the human body?",
+    "answer": "Liver",
+    "choices": ["Liver", "Pancreas", "Thyroid", "Kidney"]
+  },
+  {
+    "question": "Which is the national animal of India?",
+    "answer": "Tiger",
+    "choices": ["Tiger", "Lion", "Elephant", "Leopard"]
+  },
+  {
+    "question": "Who is India’s first Deputy Prime Minister?",
+    "answer": "Sardar Vallabhbhai Patel",
+    "choices": [
+      "Sardar Vallabhbhai Patel", "Jawaharlal Nehru", "Lal Bahadur Shastri", "Rajendra Prasad"
+    ]
+  },
+  {
+    "question": "Which Mughal emperor built the Taj Mahal?",
+    "answer": "Shah Jahan",
+    "choices": ["Shah Jahan", "Akbar", "Aurangzeb", "Babur"]
+  },
+  {
+    "question": "Where is the Gateway of India located?",
+    "answer": "Mumbai",
+    "choices": ["Mumbai", "Delhi", "Kolkata", "Chennai"]
+  },
+  {
+    "question": "Who is the supreme commander of the Indian Armed Forces?",
+    "answer": "President of India",
+    "choices": [
+      "President of India", "Prime Minister of India", "Defence Minister", "Chief of Army Staff"
+    ]
+  },
+  {
+    "question": "Which river is called the 'Sorrow of Bihar'?",
+    "answer": "Kosi",
+    "choices": ["Kosi", "Ganga", "Yamuna", "Godavari"]
+  },
+  {
+    "question": "Who was the first Indian to win a Nobel Prize?",
+    "answer": "Rabindranath Tagore",
+    "choices": [
+      "Rabindranath Tagore", "CV Raman", "Amartya Sen", "Mother Teresa"
+    ]
+  },
+  {
+    "question": "Which state is known as the 'Spice Garden of India'?",
+    "answer": "Kerala",
+    "choices": ["Kerala", "Goa", "Tamil Nadu", "Karnataka"]
+  },
+  {
+    "question": "Where is the headquarters of ISRO located?",
+    "answer": "Bengaluru",
+    "choices": ["Bengaluru", "Hyderabad", "Mumbai", "Delhi"]
+  },
+  {
+    "question": "Who is known as the Nightingale of India?",
+    "answer": "Sarojini Naidu",
+    "choices": ["Sarojini Naidu", "Mother Teresa", "Indira Gandhi", "Lata Mangeshkar"]
+  },
+  {
+    "question": "Which freedom fighter founded the Indian National Army?",
+    "answer": "Subhash Chandra Bose",
+    "choices": ["Subhash Chandra Bose", "Bhagat Singh", "Mahatma Gandhi", "Jawaharlal Nehru"]
+  },
+  {
+    "question": "Which is the largest democracy in the world?",
+    "answer": "India",
+    "choices": ["India", "USA", "China", "Brazil"]
+  },
+  {
+    "question": "Which is the largest desert in India?",
+    "answer": "Thar",
+    "choices": ["Thar", "Sahara", "Kalahari", "Gobi"]
+  },
+  {
+    "question": "Who was the first Indian woman to win an Olympic medal?",
+    "answer": "Karnam Malleswari",
+    "choices": [
+      "Karnam Malleswari", "PT Usha", "Mary Kom", "Saina Nehwal"
+    ]
+  },
+  {
+    "question": "Which city is known as the 'Pink City'?",
+    "answer": "Jaipur",
+    "choices": ["Jaipur", "Jodhpur", "Udaipur", "Bikaner"]
+  },
+  {
+    "question": "Which state in India has the longest coastline?",
+    "answer": "Gujarat",
+    "choices": ["Gujarat", "Andhra Pradesh", "Tamil Nadu", "Kerala"]
+  },
+  {
+    "question": "Who invented the light bulb?",
+    "answer": "Thomas Edison",
+    "choices": ["Thomas Edison", "Alexander Graham Bell", "Nikola Tesla", "James Watt"]
+  },
+  {
+    "question": "Who was the first Indian to go to space?",
+    "answer": "Rakesh Sharma",
+    "choices": ["Rakesh Sharma", "Kalpana Chawla", "Sunita Williams", "Vikram Sarabhai"]
+  },
+  {
+    "question": "Which is the largest freshwater lake in India?",
+    "answer": "Wular Lake",
+    "choices": ["Wular Lake", "Dal Lake", "Chilka Lake", "Vembanad Lake"]
+  },
+  {
+    "question": "Who wrote the 'Meghdoot'?",
+    "answer": "Kalidas",
+    "choices": [
+      "Kalidas", "Vishnu Sharma", "Valmiki", "Tulsidas"
+    ]
+  },
+  {
+    "question": "Which is the largest bone in human body?",
+    "answer": "Femur",
+    "choices": ["Femur", "Tibia", "Fibula", "Humerus"]
+  },
+  {
+    "question": "Which is the fastest land animal?",
+    "answer": "Cheetah",
+    "choices": ["Cheetah", "Lion", "Horse", "Tiger"]
+  },
+  {
+    "question": "What is the national sport of India?",
+    "answer": "Hockey",
+    "choices": ["Hockey", "Cricket", "Football", "Kabaddi"]
+  },
+  {
+    "question": "What is the process by which plants make their food?",
+    "answer": "Photosynthesis",
+    "choices": ["Photosynthesis", "Respiration", "Transpiration", "Fermentation"]
+  },
+  {
+    "question": "Which is the largest district in India by area?",
+    "answer": "Kutch",
+    "choices": ["Kutch", "Leh", "Bastar", "Jaisalmer"]
+  },
+  {
+    "question": "Who is the author of Harry Potter?",
+    "answer": "J.K. Rowling",
+    "choices": ["J.K. Rowling", "Stephen King", "J.R.R. Tolkien", "Agatha Christie"]
+  },
+  {
+    "question": "Which is the smallest prime number?",
+    "answer": "2",
+    "choices": ["2", "1", "3", "5"]
+  },
+  {
+    "question": "Who was the first Indian to win an individual Olympic gold medal?",
+    "answer": "Abhinav Bindra",
+    "choices": [
+      "Abhinav Bindra", "Milkha Singh", "Leander Paes", "PV Sindhu"
+    ]
+  },
+  {
+    "question": "Which is the highest civilian award in India?",
+    "answer": "Bharat Ratna",
+    "choices": ["Bharat Ratna", "Padma Shri", "Padma Bhushan", "Padma Vibhushan"]
+  },
+  {
+    "question": "Which is the longest bone in the human body?",
+    "answer": "Femur",
+    "choices": ["Femur", "Tibia", "Humerus", "Fibula"]
+  },
+  {
+    "question": "Who was the first woman Governor of an Indian state?",
+    "answer": "Sarojini Naidu",
+    "choices": ["Sarojini Naidu", "Pratibha Patil", "Indira Gandhi", "Sonia Gandhi"]
+  },
+  {
+    "question": "Which is the largest river island in the world?",
+    "answer": "Majuli",
+    "choices": ["Majuli", "Srirangam", "Bhavani Island", "Mandalay"]
+  },
+  {
+    "question": "Who is the only cricketer to score 100 international centuries?",
+    "answer": "Sachin Tendulkar",
+    "choices": ["Sachin Tendulkar", "Virat Kohli", "Ricky Ponting", "Brian Lara"]
+  },
+  {
+    "question": "Which country won the first ever FIFA World Cup in 1930?",
+    "answer": "Uruguay",
+    "choices": ["Uruguay", "Brazil", "Italy", "Germany"]
+  },
+  {
+    "question": "Who was the first Indian to win a medal at the Olympics?",
+    "answer": "Norman Pritchard",
+    "choices": ["Norman Pritchard", "Milkha Singh", "PT Usha", "Abhinav Bindra"]
+  },
+  {
+    "question": "Who is the most decorated Olympian of all time?",
+    "answer": "Michael Phelps",
+    "choices": ["Michael Phelps", "Usain Bolt", "Carl Lewis", "Mark Spitz"]
+  },
+  {
+    "question": "Which Indian football club won the first Indian Super League?",
+    "answer": "Atletico de Kolkata",
+    "choices": ["Atletico de Kolkata", "Chennaiyin FC", "Kerala Blasters", "Goa FC"]
+  },
+  {
+    "question": "Who was the first Indian woman to win an Olympic silver medal?",
+    "answer": "P.V. Sindhu",
+    "choices": ["P.V. Sindhu", "Mary Kom", "Saina Nehwal", "Karnam Malleswari"]
+  },
+  {
+    "question": "Which country hosted the 2018 FIFA World Cup?",
+    "answer": "Russia",
+    "choices": ["Russia", "France", "Brazil", "Germany"]
+  },
+  {
+    "question": "Who won the FIFA World Cup Golden Boot in 2018?",
+    "answer": "Harry Kane",
+    "choices": ["Harry Kane", "Cristiano Ronaldo", "Lionel Messi", "Kylian Mbappé"]
+  },
+  {
+    "question": "Who holds the record for highest individual score in Test cricket?",
+    "answer": "Brian Lara",
+    "choices": ["Brian Lara", "Don Bradman", "Sachin Tendulkar", "Virender Sehwag"]
+  },
+  {
+    "question": "Which Indian city hosted the Commonwealth Games in 2010?",
+    "answer": "New Delhi",
+    "choices": ["New Delhi", "Mumbai", "Hyderabad", "Bengaluru"]
+  },
+  {
+    "question": "Who is the youngest captain to win an IPL title?",
+    "answer": "Rohit Sharma",
+    "choices": ["Rohit Sharma", "MS Dhoni", "Virat Kohli", "Shreyas Iyer"]
+  },
+  {
+    "question": "Which Indian shooter won gold at the 2020 Tokyo Olympics?",
+    "answer": "No Indian shooter won gold at Tokyo 2020",
+    "choices": [
+      "No Indian shooter won gold at Tokyo 2020",
+      "Manu Bhaker",
+      "Saurabh Chaudhary",
+      "Abhinav Bindra"
+    ]
+  },
+  {
+    "question": "Who scored the fastest fifty in T20 International cricket?",
+    "answer": "Yuvraj Singh",
+    "choices": ["Yuvraj Singh", "Chris Gayle", "AB de Villiers", "KL Rahul"]
+  },
+  {
+    "question": "Which country has won the most Olympic gold medals in hockey?",
+    "answer": "India",
+    "choices": ["India", "Australia", "Netherlands", "Germany"]
+  },
+  {
+    "question": "Who is the captain of the Indian women's cricket team (2024)?",
+    "answer": "Harmanpreet Kaur",
+    "choices": ["Harmanpreet Kaur", "Mithali Raj", "Smriti Mandhana", "Jhulan Goswami"]
+  },
+  {
+    "question": "Which country won the UEFA Euro 2020?",
+    "answer": "Italy",
+    "choices": ["Italy", "England", "France", "Portugal"]
+  },
+  {
+    "question": "Who won the Orange Cap in IPL 2023?",
+    "answer": "Shubman Gill",
+    "choices": ["Shubman Gill", "Virat Kohli", "Ruturaj Gaikwad", "Faf du Plessis"]
+  },
+  {
+    "question": "Who is the first Indian athlete to win a gold medal in athletics at Olympics?",
+    "answer": "Neeraj Chopra",
+    "choices": ["Neeraj Chopra", "Milkha Singh", "PT Usha", "Anju Bobby George"]
+  },
+  {
+    "question": "Which Indian footballer was the first to play in a European club?",
+    "answer": "Baichung Bhutia",
+    "choices": ["Baichung Bhutia", "Sunil Chhetri", "IM Vijayan", "Gurpreet Singh Sandhu"]
+  },
+  {
+    "question": "Who is the famous Indian playback singer known for the song 'Jai Ho'?",
+    "answer": "Sukhwinder Singh",
+    "choices": ["Sukhwinder Singh", "Sonu Nigam", "Udit Narayan", "Shankar Mahadevan"]
+  },
+  {
+    "question": "Who is the lead vocalist of the band Coldplay?",
+    "answer": "Chris Martin",
+    "choices": ["Chris Martin", "Adam Levine", "Bruno Mars", "Ed Sheeran"]
+  },
+  {
+    "question": "Who is popularly known as the 'Piano Man'?",
+    "answer": "Billy Joel",
+    "choices": ["Billy Joel", "Elton John", "Stevie Wonder", "Ray Charles"]
+  },
+  {
+    "question": "Which Indian singer sang 'Tum Hi Ho' from Aashiqui 2?",
+    "answer": "Arijit Singh",
+    "choices": ["Arijit Singh", "Atif Aslam", "Sonu Nigam", "Mohit Chauhan"]
+  },
+  {
+    "question": "Who is known as the 'King of Bollywood Playback Singing'?",
+    "answer": "Kishore Kumar",
+    "choices": ["Kishore Kumar", "Mohammed Rafi", "Udit Narayan", "Sonu Nigam"]
+  },
+  {
+    "question": "Which famous Indian composer created the music for 'Roja'?",
+    "answer": "A.R. Rahman",
+    "choices": ["A.R. Rahman", "Ilaiyaraaja", "R.D. Burman", "Shankar Mahadevan"]
+  },
+  {
+    "question": "Who is the famous Indian rapper known for 'Mundiyan To Bach Ke'?",
+    "answer": "Punjabi MC",
+    "choices": ["Punjabi MC", "Yo Yo Honey Singh", "Badshah", "Raftaar"]
+  },
+  {
+    "question": "Which singer is known as 'Queen Bey'?",
+    "answer": "Beyoncé",
+    "choices": ["Beyoncé", "Rihanna", "Adele", "Lady Gaga"]
+  },
+  {
+    "question": "Who won the Grammy for Album of the Year in 2023?",
+    "answer": "Harry Styles",
+    "choices": ["Harry Styles", "Taylor Swift", "Beyoncé", "Adele"]
+  },
+  {
+    "question": "Who is the famous Indian music director for the movie 'Kabhi Khushi Kabhie Gham'?",
+    "answer": "Jatin-Lalit",
+    "choices": ["Jatin-Lalit", "Shankar-Ehsaan-Loy", "A.R. Rahman", "Anu Malik"]
+  },
+  {
+    "question": "Which footballer is nicknamed 'The Egyptian King'?",
+    "answer": "Mohamed Salah",
+    "choices": ["Mohamed Salah", "Sadio Mané", "Karim Benzema", "Luka Modric"]
+  },
+  {
+    "question": "Who won the Golden Boot in the 2014 FIFA World Cup?",
+    "answer": "James Rodríguez",
+    "choices": ["James Rodríguez", "Thomas Müller", "Lionel Messi", "Neymar"]
+  },
+  {
+    "question": "Which Indian cricketer is famous for six sixes in an over in T20 World Cup?",
+    "answer": "Yuvraj Singh",
+    "choices": ["Yuvraj Singh", "Rohit Sharma", "MS Dhoni", "Virat Kohli"]
+  },
+  {
+    "question": "Who is the highest wicket-taker in IPL history?",
+    "answer": "Yuzvendra Chahal",
+    "choices": ["Yuzvendra Chahal", "Lasith Malinga", "Amit Mishra", "Dwayne Bravo"]
+  },
+  {
+    "question": "Which Indian athlete won gold in javelin at the Tokyo 2020 Olympics?",
+    "answer": "Neeraj Chopra",
+    "choices": ["Neeraj Chopra", "Dipa Karmakar", "Sakshi Malik", "Hima Das"]
+  },
+  {
+    "question": "Who is the famous Indian singer of the song 'Channa Mereya'?",
+    "answer": "Arijit Singh",
+    "choices": ["Arijit Singh", "Sonu Nigam", "Atif Aslam", "Shreya Ghoshal"]
+  },
+  {
+    "question": "Who is the captain of the Indian men's hockey team (2024)?",
+    "answer": "Harmanpreet Singh",
+    "choices": ["Harmanpreet Singh", "Manpreet Singh", "PR Sreejesh", "Birendra Lakra"]
+  }
+];
+
+// For demonstration, if you want to add up to 200, just repeat the pattern above and change the questions/choices.
+// Make sure each question object has: question, answer, choices
+
+// Game state variables
+let score = 0, qcount = 0, timer = TIME_LIMIT, interval = null, awaiting = false;
+let trueQuestions = 0, falseQuestions = 0;
+let selectedQuestions = [];
+
+// Game logic functions
+function updateScoreboard() {
+  document.getElementById('score').textContent = "Score: " + score;
+  document.getElementById('qcount').textContent = "Questions: " + qcount + "/" + QUESTION_LIMIT;
+  document.getElementById('trueMark').textContent = "True Marks: " + trueQuestions;
+  document.getElementById('falseMark').textContent = "False Marks: " + falseQuestions;
+}
+
+function updateTimer() {
+  document.getElementById('timer').textContent = "Time: " + timer;
+}
+
+function stopTimer() {
+  if (interval) clearInterval(interval);
+  interval = null;
+}
+
+function startTimer(onTimeout) {
+  timer = TIME_LIMIT;
+  updateTimer();
+  stopTimer();
+  interval = setInterval(() => {
+    timer--;
+    updateTimer();
+    if (timer <= 0) {
+      stopTimer();
+      onTimeout();
+    }
+  }, 1000);
+}
+
+function showFinalSummary() {
+  document.getElementById('mode').textContent = "Game Over!";
+  document.getElementById('question').textContent = "";
+  document.getElementById('answers').innerHTML = "";
+  document.getElementById('timer').textContent = "";
+  document.getElementById('result').innerHTML =
+    `<span style="color:blue;font-weight:bold;">Session Summary</span><br>
+     Score: ${score}<br>
+     True Questions: ${trueQuestions}<br>
+     False Questions: ${falseQuestions}`;
+  document.getElementById('startBtn').style.display = 'none';
+  document.getElementById('finalOptions').style.display = 'block';
+}
+
+function newQuestion() {
+  if (qcount >= QUESTION_LIMIT) {
+    stopTimer();
+    showFinalSummary();
+    return;
+  }
+  awaiting = true;
+  let q = selectedQuestions[qcount];
+  qcount++;
+  updateScoreboard();
+  document.getElementById('result').textContent = '';
+  document.getElementById('mode').textContent = "General Knowledge";
+  document.getElementById('question').textContent = q.question;
+  let answersDiv = document.getElementById('answers');
+  answersDiv.innerHTML = '';
+
+  // Multiple choice logic
+  shuffle(q.choices).forEach(choice => {
+    let btn = document.createElement('button');
+    btn.textContent = choice;
+    btn.onclick = function() {
+      if (!awaiting) return;
+      if (choice === q.answer) {
+        score += TRUE_MARK;
+        trueQuestions++;
+        stopTimer();
+        document.getElementById('result').textContent = "Correct! +" + TRUE_MARK;
+        document.getElementById('result').style.color = "green";
+        updateScoreboard();
+        awaiting = false;
+        setTimeout(newQuestion, 700);
+      } else {
+        score += FALSE_MARK;
+        falseQuestions++;
+        stopTimer();
+        document.getElementById('result').innerHTML = `Wrong! ${FALSE_MARK}<br>Correct answer: <span style="color:blue">${q.answer}</span>`;
+        document.getElementById('result').style.color = "red";
+        updateScoreboard();
+        awaiting = false;
+        setTimeout(newQuestion, 1500);
+      }
+      document.querySelectorAll('#answers button').forEach(x=>x.disabled=true);
+    };
+    answersDiv.appendChild(btn);
+  });
+
+  // Timer logic
+  startTimer(() => {
+    if (!awaiting) return;
+    score += FALSE_MARK;
+    falseQuestions++;
+    document.getElementById('result').innerHTML = `Time's up! ${FALSE_MARK}<br>Correct answer: <span style="color:blue">${q.answer}</span>`;
+    document.getElementById('result').style.color = "red";
+    updateScoreboard();
+    awaiting = false;
+    document.querySelectorAll('#answers button').forEach(x=>x.disabled=true);
+    setTimeout(newQuestion, 1500);
+  });
+}
+
+document.getElementById('startBtn').onclick = function() {
+  score = 0;
+  qcount = 0;
+  trueQuestions = 0;
+  falseQuestions = 0;
+  document.getElementById('startBtn').style.display = 'none';
+  document.getElementById('finalOptions').style.display = 'none';
+  // Randomly select 10 unique questions from GK_QUESTIONS
+  selectedQuestions = shuffle(GK_QUESTIONS.slice()).slice(0, QUESTION_LIMIT);
+  newQuestion();
+};
+
+document.getElementById('backBtn').onclick = function() {
+  location.reload();
+};
+
+document.getElementById('replayBtn').onclick = function() {
+  score = 0;
+  qcount = 0;
+  trueQuestions = 0;
+  falseQuestions = 0;
+  document.getElementById('finalOptions').style.display = 'none';
+  document.getElementById('startBtn').style.display = 'none';
+  document.getElementById('mode').textContent = "";
+  document.getElementById('question').textContent = "";
+  document.getElementById('answers').innerHTML = "";
+  document.getElementById('result').textContent = "";
+  document.getElementById('timer').textContent = "Time: " + TIME_LIMIT;
+  updateScoreboard();
+  // Randomly select 10 unique questions for replay
+  selectedQuestions = shuffle(GK_QUESTIONS.slice()).slice(0, QUESTION_LIMIT);
+  newQuestion();
+};
+</script>

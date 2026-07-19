@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<style>
+  body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: #f1f7fa;
+  margin: 0;
+  padding: 0;
+  text-align: center;
+}
+#game {
+  background: #fff;
+  width: 420px;
+  margin: 40px auto;
+  padding: 24px;
+  border-radius: 10px;
+  box-shadow: 0 2px 16px #b1b1b1;
+}
+#scoreboard, #timer {
+  font-size: 1.1em;
+  color: #2186c4;
+  margin-bottom: 10px;
+}
+#mode {
+  font-size: 1.1em;
+  color: #2186c4;
+}
+#question {
+  font-size: 1.3em;
+  margin: 22px 0 16px 0;
+}
+#answers {
+  margin-bottom: 18px;
+}
+button {
+  padding: 8px 16px;
+  border: none;
+  background: #2186c4;
+  color: #fff;
+  border-radius: 4px;
+  cursor: pointer;
+  margin: 4px;
+}
+button:disabled {
+  opacity: 0.5;
+}
+#result {
+  font-weight: bold;
+  font-size: 1.1em;
+  margin: 12px;
+}
+input[type="text"], input[type="number"] {
+  padding: 6px;
+  font-size: 1em;
+  border-radius: 4px;
+  border: 1px solid #bbb;
+  width: 110px;
+  margin-right: 4px;
+}
+</style>
+<head>
+  <meta charset="UTF-8">
+  <title>Infinite Algebra Game</title>
+</head>
+<body>
+  <h1>Infinite Algebra Game</h1>
+  <div id="game">
+    <div id="scoreboard">
+      <span id="score">Score: 0</span> |
+      <span id="qcount">Questions: 0/10</span> |
+      <span id="trueMark">True Marks: 0</span> |
+      <span id="falseMark">False Marks: 0</span>
+    </div>
+    <div id="timer">Time: 10</div>
+    <div id="mode"></div>
+    <div id="question"></div>
+    <div id="answers"></div>
+    <div id="result"></div>
+    <button id="startBtn">Start Game</button>
+    <div id="finalOptions" style="display:none; margin-top:16px;">
+      <button id="backBtn">Back</button>
+      <button id="replayBtn">Replay</button>
+    </div>
+  </div>
+</body>
+</html>
+<script>
+  // Constants
+const QUESTION_LIMIT = 10;
+const TIME_LIMIT = 30;
+const TRUE_MARK = 5;
+const FALSE_MARK = -3;
+
+// Utility functions (keep these if not already in your main file)
+function randomInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+function shuffle(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = randomInt(0, i);
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+  return array;
+}
+
+// ========== ONE BIG COMBINED GENERATOR (30 patterns) ==========
+function generateQuestions() {
+  let type = randomInt(1,30);
+  let question, answer, wrong1, wrong2, wrong3, mode, input = false;
+
+  switch(type) {
+    // -------- Expand (12) --------
+    case 1: question=`Expand: (a+b)²`;
+            answer=`a² + 2ab + b²`;
+            wrong1=`a² - 2ab + b²`;
+            wrong2=`a² + b²`;
+            wrong3=`ab+ab`;
+            mode="Expand"; break;
+    case 2: question=`Expand: (a-b)²`;
+            answer=`a² - 2ab + b²`;
+            wrong1=`a² + 2ab + b²`;
+            wrong2=`a² - b²`;
+            wrong3=`a² + b²`;
+            mode="Expand"; break;
+    case 3: question=`Expand: (a+b)(a-b)`;
+            answer=`a² - b²`;
+            wrong1=`a² + b²`;
+            wrong2=`a² - 2ab + b²`;
+            wrong3=`a² + 2ab + b²`;
+            mode="Expand"; break;
+    case 4: question=`Expand: (a+b+c)²`;
+            answer=`a²+b²+c²+2ab+2ac+2bc`;
+            wrong1=`a²+b²+c²`;
+            wrong2=`a²+b²+2ab`;
+            wrong3=`a²+c²+2ac`;
+            mode="Expand"; break;
+    case 5: question=`Expand: (a-b-c)²`;
+            answer=`a²+b²+c²-2ab-2ac+2bc`;
+            wrong1=`a²+b²+c²`;
+            wrong2=`a²-b²-c²`;
+            wrong3=`a²-2ab+b²`;
+            mode="Expand"; break;
+    case 6: question=`Expand: (x+2)(x+3)`;
+            answer=`x²+5x+6`;
+            wrong1=`x²+6x+5`;
+            wrong2=`x²+2x+3`;
+            wrong3=`x²+3x+2`;
+            mode="Expand"; break;
+    case 7: question=`Expand: (a+2b)(a+3b)`;
+            answer=`a²+5ab+6b²`;
+            wrong1=`a²+6ab+5b²`;
+            wrong2=`a²+2ab+3b²`;
+            wrong3=`a²+3ab+2b²`;
+            mode="Expand"; break;
+    case 8: question=`Expand: (2x+3)(x+4)`;
+            answer=`2x²+11x+12`;
+            wrong1=`2x²+7x+12`;
+            wrong2=`2x²+12x+7`;
+            wrong3=`x²+7x+12`;
+            mode="Expand"; break;
+    case 9: question=`Expand: (2a-b)(a+5b)`;
+            answer=`2a²+9ab-5b²`;
+            wrong1=`2a²-ab-5b²`;
+            wrong2=`2a²+10ab-b²`;
+            wrong3=`a²+9ab-5b²`;
+            mode="Expand"; break;
+    case 10:question=`Expand: (x+1)(x+2)(x+3)`;
+            answer=`x³+6x²+11x+6`;
+            wrong1=`x³+5x²+10x+6`;
+            wrong2=`x³+3x²+2x+1`;
+            wrong3=`x³+7x²+12x+5`;
+            mode="Expand"; break;
+    case 11:question=`Expand: (3x+2y)²`;
+            answer=`9x²+12xy+4y²`;
+            wrong1=`9x²+6xy+4y²`;
+            wrong2=`3x²+12xy+2y²`;
+            wrong3=`9x²+4y²`;
+            mode="Expand"; break;
+    case 12:question=`Expand: (2x+1)(x+5)`;
+            answer=`2x²+11x+5`;
+            wrong1=`2x²+6x+5`;
+            wrong2=`2x²+5x+1`;
+            wrong3=`x²+7x+5`;
+            mode="Expand"; break;
+
+    // -------- Factor (9) --------
+    case 13:question=`Factor: x²-9`;
+            answer=`(x+3)(x-3)`;
+            wrong1=`(x-3)²`; wrong2=`(x+9)(x-1)`; wrong3=`(x+3)²`;
+            mode="Factor"; break;
+    case 14:question=`Factor: x²+2x+1`;
+            answer=`(x+1)²`;
+            wrong1=`(x-1)²`; wrong2=`(x+2)(x-1)`; wrong3=`(x+1)(x-2)`;
+            mode="Factor"; break;
+    case 15:question=`Factor: x²+5x+6`;
+            answer=`(x+2)(x+3)`;
+            wrong1=`(x+1)(x+6)`; wrong2=`(x+5)(x+1)`; wrong3=`(x+6)(x-1)`;
+            mode="Factor"; break;
+    case 16:question=`Factor: x²-7x+12`;
+            answer=`(x-3)(x-4)`;
+            wrong1=`(x-2)(x-6)`; wrong2=`(x-1)(x-12)`; wrong3=`(x-7)(x-1)`;
+            mode="Factor"; break;
+    case 17:question=`Factor: a³-b³`;
+            answer=`(a-b)(a²+ab+b²)`;
+            wrong1=`(a-b)(a²-ab+b²)`; wrong2=`(a-b)(a²+b²)`; wrong3=`(a-b)(a²+ab-b²)`;
+            mode="Factor"; break;
+    case 18:question=`Factor: a³+b³`;
+            answer=`(a+b)(a²-ab+b²)`;
+            wrong1=`(a+b)(a²+ab+b²)`; wrong2=`(a+b)(a²+b²)`; wrong3=`(a+b)(a²-ab-b²)`;
+            mode="Factor"; break;
+    case 19:question=`Factor: ax+ay`;
+            answer=`a(x+y)`;
+            wrong1=`x(a+y)`; wrong2=`y(a+x)`; wrong3=`a(x-y)`;
+            mode="Factor"; break;
+    case 20:question=`Factor: 2x²+6x`;
+            answer=`2x(x+3)`;
+            wrong1=`x(2x+6)`; wrong2=`2(x+3)`; wrong3=`x(x+6)`;
+            mode="Factor"; break;
+    case 21:question=`Factor: 3xy+6x`;
+            answer=`3x(y+2)`;
+            wrong1=`x(3y+6)`; wrong2=`3(y+2)`; wrong3=`3x(y-2)`;
+            mode="Factor"; break;
+
+    // -------- Solve (9) --------
+    case 22:question=`Solve for x: 2x+3=11`; answer="4"; input=true; mode="Solve"; break;
+    case 23:question=`Solve for x: (x+3)/2=7`; answer="11"; input=true; mode="Solve"; break;
+    case 24:question=`Solve for x: 3(x-2)=12`; answer="6"; input=true; mode="Solve"; break;
+    case 25:question=`Solve for x: 5x/2=15`; answer="6"; input=true; mode="Solve"; break;
+    case 26:question=`Solve for x: x²-9=0`; answer="±3"; input=true; mode="Solve"; break;
+    case 27:question=`Solve for x: x²+5x+6=0`; answer="-2, -3"; input=true; mode="Solve"; break;
+    case 28:question=`Solve for x: |x-3|=2`; answer="1, 5"; input=true; mode="Solve"; break;
+    case 29:question=`Solve for x: 2(x+4)=18`; answer="5"; input=true; mode="Solve"; break;
+    case 30:question=`Solve for x: 7x-4=3x+8`; answer="3"; input=true; mode="Solve"; break;
+  }
+
+  if (input) {
+    return {mode, question, answer: `${answer}`, input: true};
+  } else {
+    return {mode, question, answer, choices: shuffle([answer, wrong1, wrong2, wrong3])};
+  }
+}
+
+
+
+
+
+const generators = [generateQuestions];
+let score = 0, qcount = 0, timer = TIME_LIMIT, interval = null, awaiting = false;
+let trueQuestions = 0, falseQuestions = 0;
+
+function updateScoreboard() {
+  document.getElementById('score').textContent = "Score: " + score;
+  document.getElementById('qcount').textContent = "Questions: " + qcount + "/" + QUESTION_LIMIT;
+  document.getElementById('trueMark').textContent = "True Marks: " + trueQuestions;
+  document.getElementById('falseMark').textContent = "False Marks: " + falseQuestions;
+}
+
+function updateTimer() {
+  document.getElementById('timer').textContent = "Time: " + timer;
+}
+
+function stopTimer() {
+  if (interval) clearInterval(interval);
+  interval = null;
+}
+
+function startTimer(onTimeout) {
+  timer = TIME_LIMIT;
+  updateTimer();
+  stopTimer();
+  interval = setInterval(() => {
+    timer--;
+    updateTimer();
+    if (timer <= 0) {
+      stopTimer();
+      onTimeout();
+    }
+  }, 1000);
+}
+
+function showFinalSummary() {
+  document.getElementById('mode').textContent = "Game Over!";
+  document.getElementById('question').textContent = "";
+  document.getElementById('answers').innerHTML = "";
+  document.getElementById('timer').textContent = "";
+  document.getElementById('result').innerHTML =
+    `<span style="color:blue;font-weight:bold;">Session Summary</span><br>
+     Score: ${score}<br>
+     True Questions: ${trueQuestions}<br>
+     False Questions: ${falseQuestions}`;
+  document.getElementById('startBtn').style.display = 'none';
+  document.getElementById('finalOptions').style.display = 'block';
+}
+
+function newQuestion() {
+  if (qcount >= QUESTION_LIMIT) {
+    stopTimer();
+    showFinalSummary();
+    return;
+  }
+  awaiting = true;
+  qcount++;
+  updateScoreboard();
+  document.getElementById('result').textContent = '';
+  let gen = generators[randomInt(0, generators.length-1)];
+  let q = gen();
+  document.getElementById('mode').textContent = q.mode + " Problem";
+  document.getElementById('question').textContent = q.question;
+  let answersDiv = document.getElementById('answers');
+  answersDiv.innerHTML = '';
+  // --- Input based question ---
+  if (q.input) {
+    let input = document.createElement('input');
+    input.type = "text";
+    input.id = "userInput";
+    input.placeholder = "Enter x";
+    answersDiv.appendChild(input);
+    let submit = document.createElement('button');
+    submit.textContent = "Submit";
+    submit.onclick = function() {
+      if (!awaiting) return;
+      let val = document.getElementById('userInput').value.trim();
+      if (val === q.answer) {
+        score += TRUE_MARK;
+        trueQuestions++;
+        stopTimer();
+        document.getElementById('result').textContent = "Correct! +" + TRUE_MARK;
+        document.getElementById('result').style.color = "green";
+        updateScoreboard();
+        awaiting = false;
+        setTimeout(newQuestion, 700);
+      } else {
+        score += FALSE_MARK;
+        falseQuestions++;
+        stopTimer();
+        document.getElementById('result').innerHTML = `Wrong! ${FALSE_MARK}<br>Correct answer: <span style="color:blue">${q.answer}</span>`;
+        document.getElementById('result').style.color = "red";
+        updateScoreboard();
+        awaiting = false;
+        setTimeout(newQuestion, 1500);
+      }
+      input.disabled = true;
+      submit.disabled = true;
+    };
+    answersDiv.appendChild(submit);
+    input.addEventListener('keyup', function(e){
+      if (e.key === "Enter") submit.click();
+    });
+  } else {
+    // --- Multiple choice question ---
+    q.choices.forEach(choice => {
+      let btn = document.createElement('button');
+      btn.textContent = choice;
+      btn.onclick = function() {
+        if (!awaiting) return;
+        if (choice === q.answer) {
+          score += TRUE_MARK;
+          trueQuestions++;
+          stopTimer();
+          document.getElementById('result').textContent = "Correct! +" + TRUE_MARK;
+          document.getElementById('result').style.color = "green";
+          updateScoreboard();
+          awaiting = false;
+          setTimeout(newQuestion, 700);
+        } else {
+          score += FALSE_MARK;
+          falseQuestions++;
+          stopTimer();
+          document.getElementById('result').innerHTML = `Wrong! ${FALSE_MARK}<br>Correct answer: <span style="color:blue">${q.answer}</span>`;
+          document.getElementById('result').style.color = "red";
+          updateScoreboard();
+          awaiting = false;
+          setTimeout(newQuestion, 1500);
+        }
+        document.querySelectorAll('#answers button').forEach(x=>x.disabled=true);
+      };
+      answersDiv.appendChild(btn);
+    });
+  }
+  // --- Timer timeout logic ---
+  startTimer(() => {
+    if (!awaiting) return;
+    score += FALSE_MARK;
+    falseQuestions++;
+    document.getElementById('result').innerHTML = `Time's up! ${FALSE_MARK}<br>Correct answer: <span style="color:blue">${q.answer}</span>`;
+    document.getElementById('result').style.color = "red";
+    updateScoreboard();
+    awaiting = false;
+    document.querySelectorAll('#answers button, #answers input, #answers button').forEach(x=>x.disabled=true);
+    setTimeout(newQuestion, 1500);
+  });
+}
+
+document.getElementById('startBtn').onclick = function() {
+  score = 0;
+  qcount = 0;
+  trueQuestions = 0;
+  falseQuestions = 0;
+  document.getElementById('startBtn').style.display = 'none';
+  document.getElementById('finalOptions').style.display = 'none';
+  newQuestion();
+};
+
+document.getElementById('backBtn').onclick = function() {
+  // For now, reload page. Customize as needed.
+  location.reload();
+};
+
+document.getElementById('replayBtn').onclick = function() {
+  score = 0;
+  qcount = 0;
+  trueQuestions = 0;
+  falseQuestions = 0;
+  document.getElementById('finalOptions').style.display = 'none';
+  document.getElementById('startBtn').style.display = 'none';
+  document.getElementById('mode').textContent = "";
+  document.getElementById('question').textContent = "";
+  document.getElementById('answers').innerHTML = "";
+  document.getElementById('result').textContent = "";
+  document.getElementById('timer').textContent = "Time: " + TIME_LIMIT;
+  updateScoreboard();
+  newQuestion();
+};
+</script>
